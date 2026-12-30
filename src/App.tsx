@@ -29,7 +29,7 @@ import { Flag } from "@/components/Flag"
 import { Sparkline } from "@/components/Charts"
 import { NodeDetail } from "@/components/NodeDetail"
 import { Select } from "@/components/Select"
-import { groupRegions, NodeGlobe } from "@/components/NodeGlobe"
+import { FullBleedMap, groupRegions, NodeGlobe } from "@/components/NodeGlobe"
 import { StatsTicker } from "@/components/StatsTicker"
 
 type ViewMode = "cards" | "table" | "split"
@@ -416,82 +416,279 @@ export default function App() {
             },
           ]
 
+          const isFullBleed = cfg.map_style !== "globe"
+          const activeRegionObj = globeFocusCode ? regions.find((r) => r.code === globeFocusCode) : null
+          const toggleRegionFocus = (code: string | null) => {
+            setGlobeFocusCode((prev) => (code === null || prev === code ? null : code))
+          }
+
           return (
-            <section className="overview-hero" aria-label="汇总概览与节点分布">
-              <div className="overview-ambient" aria-hidden="true" />
-              <div className="overview-top">
-                {/* Desktop Open Editorial Layout (Zero nested boxes) */}
-                <div className="overview-left">
-                  <div className="hero-primary-row">
-                    <div className="hero-lead-metric">
-                      <span className="hero-eyebrow">
-                        {activeGroup === null ? "节点在线" : activeGroup === "" ? "未分组在线" : `${activeGroup}在线`}
-                        <em className="hero-pct mono">{onlinePct}</em>
-                      </span>
-                      <div className="hero-big-num mono">
-                        {stats.online}
-                        <span className="hero-big-total"> / {stats.total}</span>
-                      </div>
-                      <span className="hero-status" style={{ color: stats.offline > 0 ? "var(--status-bad)" : "var(--status-ok)" }}>
-                        <i className="t-dot" style={{ background: stats.offline > 0 ? "var(--status-bad)" : "var(--status-ok)" }} />
-                        {onlineStatus}
-                      </span>
-                    </div>
+            <section
+              className={`overview-hero ${isFullBleed ? "is-fullbleed-map" : ""}`}
+              aria-label="汇总概览与节点分布"
+            >
+              {isFullBleed ? (
+                <>
+                  <div className="overview-stage">
+                    <FullBleedMap
+                      regions={regions}
+                      themeKey={`${theme}-${accent}`}
+                      focusCode={globeFocusCode}
+                      style={cfg.map_style === "dot" ? "dot" : "flat"}
+                      onSelectRegion={(reg) => {
+                        if (!reg) {
+                          setGlobeFocusCode(null)
+                          return
+                        }
+                        toggleRegionFocus(reg.code)
+                      }}
+                    />
+                    <div className="map-edge-blur" aria-hidden="true" />
+                    <div className="map-edge-scrim" aria-hidden="true" />
 
-                    <div className="hero-divider-v" aria-hidden="true" />
-
-                    <div className="hero-bw-block">
-                      <div className="hero-bw-head">
-                        <span className="hero-eyebrow">实时聚合带宽</span>
-                        <span className="hero-bw-split mono">
-                          <b className="arrow-down">↓ {rate(stats.rx)}</b>
-                          <b className="arrow-up">↑ {rate(stats.tx)}</b>
-                        </span>
-                      </div>
-                      <div className="hero-mid-num mono">{rate(stats.rx + stats.tx)}</div>
-                      <div className="hero-spark">
-                        <Sparkline values={fleetSpark} color="var(--accent)" height={24} />
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="hero-divider-h" aria-hidden="true" />
-
-                  <div className="hero-meta-strip">
-                    <div className="hero-meta-cell">
-                      <span className="hero-eyebrow">本月流量</span>
-                      <strong className="hero-meta-val mono">{bytes(stats.monthSum)}</strong>
-                      {stats.capCount > 0 ? (
-                        <div className="hero-meta-quota">
-                          <div className="mini-progress" style={{ height: 3 }}>
-                            <i className={levelCls(stats.capPct)} style={{ width: `${Math.max(4, Math.min(100, stats.capPct))}%` }} />
+                    <div className="overview-stage-content">
+                      <div className="overview-left">
+                        <div className="hero-primary-row">
+                          <div className="hero-lead-metric">
+                            <span className="hero-eyebrow">
+                              {activeGroup === null ? "节点在线" : activeGroup === "" ? "未分组在线" : `${activeGroup}在线`}
+                              <em className="hero-pct mono">{onlinePct}</em>
+                            </span>
+                            <div className="hero-big-num mono">
+                              {stats.online}
+                              <span className="hero-big-total"> / {stats.total}</span>
+                            </div>
+                            <span className="hero-status" style={{ color: stats.offline > 0 ? "var(--status-bad)" : "var(--status-ok)" }}>
+                              <i className="t-dot" style={{ background: stats.offline > 0 ? "var(--status-bad)" : "var(--status-ok)" }} />
+                              {onlineStatus}
+                            </span>
                           </div>
-                          <span className="mono">{stats.capPct.toFixed(1)}%</span>
+
+                          <div className="hero-divider-v" aria-hidden="true" />
+
+                          <div className="hero-bw-block">
+                            <div className="hero-bw-head">
+                              <span className="hero-eyebrow">实时聚合带宽</span>
+                              <span className="hero-bw-split mono">
+                                <b className="arrow-down">↓ {rate(stats.rx)}</b>
+                                <b className="arrow-up">↑ {rate(stats.tx)}</b>
+                              </span>
+                            </div>
+                            <div className="hero-mid-num mono">{rate(stats.rx + stats.tx)}</div>
+                            <div className="hero-spark">
+                              <Sparkline values={fleetSpark} color="var(--accent)" height={24} />
+                            </div>
+                          </div>
                         </div>
-                      ) : (
-                        <span className="hero-meta-sub">跨节点 1024 进制</span>
-                      )}
-                    </div>
 
-                    <div className="hero-meta-cell">
-                      <span className="hero-eyebrow">今日流量</span>
-                      <strong className="hero-meta-val mono">{bytes(stats.daySum)}</strong>
-                      <span className="hero-meta-sub">实时累计</span>
-                    </div>
+                        <div className="hero-divider-h" aria-hidden="true" />
 
-                    <div className="hero-meta-cell">
-                      <span className="hero-eyebrow">最忙节点</span>
-                      <strong className="hero-meta-val mono">
-                        {stats.busiest?.metrics ? `${stats.busiest.metrics.cpu.toFixed(1)}%` : "—"}
-                      </strong>
-                      <span className="hero-meta-sub" title={stats.busiest?.name ?? ""}>
-                        {stats.busiest ? stats.busiest.name : "暂无数据"}
-                      </span>
+                        <div className="hero-meta-strip">
+                          <div className="hero-meta-cell">
+                            <span className="hero-eyebrow">本月流量</span>
+                            <strong className="hero-meta-val mono">{bytes(stats.monthSum)}</strong>
+                            {stats.capCount > 0 ? (
+                              <div className="hero-meta-quota">
+                                <div className="mini-progress" style={{ height: 3 }}>
+                                  <i className={levelCls(stats.capPct)} style={{ width: `${Math.max(4, Math.min(100, stats.capPct))}%` }} />
+                                </div>
+                                <span className="mono">{stats.capPct.toFixed(1)}%</span>
+                              </div>
+                            ) : (
+                              <span className="hero-meta-sub">跨节点 1024 进制</span>
+                            )}
+                          </div>
+
+                          <div className="hero-meta-cell">
+                            <span className="hero-eyebrow">今日流量</span>
+                            <strong className="hero-meta-val mono">{bytes(stats.daySum)}</strong>
+                            <span className="hero-meta-sub">实时累计</span>
+                          </div>
+
+                          <div className="hero-meta-cell">
+                            <span className="hero-eyebrow">最忙节点</span>
+                            <strong className="hero-meta-val mono">
+                              {stats.busiest?.metrics ? `${stats.busiest.metrics.cpu.toFixed(1)}%` : "—"}
+                            </strong>
+                            <span className="hero-meta-sub" title={stats.busiest?.name ?? ""}>
+                              {stats.busiest ? stats.busiest.name : "暂无数据"}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="overview-stats-mobile">
+                        <StatsTicker items={mobileTickerItems} />
+                      </div>
+
+                      <button
+                        type="button"
+                        className="map-focus-pill"
+                        onClick={() => setGlobeFocusCode(null)}
+                        title={activeRegionObj ? "点击重置为全球视角" : "全球节点在线汇总"}
+                      >
+                        <span
+                          className="globe-pin-dot"
+                          style={{
+                            background:
+                              (activeRegionObj ? activeRegionObj.online < activeRegionObj.count : stats.offline > 0)
+                                ? "var(--status-bad)"
+                                : "var(--accent)",
+                          }}
+                        />
+                        <span>{activeRegionObj ? activeRegionObj.label : "全球"}</span>
+                        <strong className="mono">
+                          {activeRegionObj
+                            ? `${activeRegionObj.online}/${activeRegionObj.count}`
+                            : `${stats.online}/${stats.total}`}
+                        </strong>
+                      </button>
                     </div>
                   </div>
 
                   {regions.length > 0 && (
-                    <div className="overview-regions desktop-regions" aria-label="地区分布">
+                    <div className="overview-regions-bar" aria-label="地区分布">
+                      <button
+                        type="button"
+                        className={`region-chip ${globeFocusCode === null ? "active" : ""}`}
+                        onClick={() => toggleRegionFocus(null)}
+                      >
+                        <span>全球</span>
+                        <strong className="mono">{stats.total}</strong>
+                      </button>
+                      {regions.map((r) => (
+                        <button
+                          key={r.code}
+                          type="button"
+                          className={`region-chip ${globeFocusCode === r.code ? "active" : ""}`}
+                          onClick={() => toggleRegionFocus(r.code)}
+                        >
+                          <Flag code={r.code} />
+                          <span>{r.label}</span>
+                          <strong className="mono">{r.count}</strong>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </>
+              ) : (
+                <>
+                  <div className="overview-ambient" aria-hidden="true" />
+                  <div className="overview-top">
+                    {/* Desktop Open Editorial Layout (Zero nested boxes) */}
+                    <div className="overview-left">
+                      <div className="hero-primary-row">
+                        <div className="hero-lead-metric">
+                          <span className="hero-eyebrow">
+                            {activeGroup === null ? "节点在线" : activeGroup === "" ? "未分组在线" : `${activeGroup}在线`}
+                            <em className="hero-pct mono">{onlinePct}</em>
+                          </span>
+                          <div className="hero-big-num mono">
+                            {stats.online}
+                            <span className="hero-big-total"> / {stats.total}</span>
+                          </div>
+                          <span className="hero-status" style={{ color: stats.offline > 0 ? "var(--status-bad)" : "var(--status-ok)" }}>
+                            <i className="t-dot" style={{ background: stats.offline > 0 ? "var(--status-bad)" : "var(--status-ok)" }} />
+                            {onlineStatus}
+                          </span>
+                        </div>
+
+                        <div className="hero-divider-v" aria-hidden="true" />
+
+                        <div className="hero-bw-block">
+                          <div className="hero-bw-head">
+                            <span className="hero-eyebrow">实时聚合带宽</span>
+                            <span className="hero-bw-split mono">
+                              <b className="arrow-down">↓ {rate(stats.rx)}</b>
+                              <b className="arrow-up">↑ {rate(stats.tx)}</b>
+                            </span>
+                          </div>
+                          <div className="hero-mid-num mono">{rate(stats.rx + stats.tx)}</div>
+                          <div className="hero-spark">
+                            <Sparkline values={fleetSpark} color="var(--accent)" height={24} />
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="hero-divider-h" aria-hidden="true" />
+
+                      <div className="hero-meta-strip">
+                        <div className="hero-meta-cell">
+                          <span className="hero-eyebrow">本月流量</span>
+                          <strong className="hero-meta-val mono">{bytes(stats.monthSum)}</strong>
+                          {stats.capCount > 0 ? (
+                            <div className="hero-meta-quota">
+                              <div className="mini-progress" style={{ height: 3 }}>
+                                <i className={levelCls(stats.capPct)} style={{ width: `${Math.max(4, Math.min(100, stats.capPct))}%` }} />
+                              </div>
+                              <span className="mono">{stats.capPct.toFixed(1)}%</span>
+                            </div>
+                          ) : (
+                            <span className="hero-meta-sub">跨节点 1024 进制</span>
+                          )}
+                        </div>
+
+                        <div className="hero-meta-cell">
+                          <span className="hero-eyebrow">今日流量</span>
+                          <strong className="hero-meta-val mono">{bytes(stats.daySum)}</strong>
+                          <span className="hero-meta-sub">实时累计</span>
+                        </div>
+
+                        <div className="hero-meta-cell">
+                          <span className="hero-eyebrow">最忙节点</span>
+                          <strong className="hero-meta-val mono">
+                            {stats.busiest?.metrics ? `${stats.busiest.metrics.cpu.toFixed(1)}%` : "—"}
+                          </strong>
+                          <span className="hero-meta-sub" title={stats.busiest?.name ?? ""}>
+                            {stats.busiest ? stats.busiest.name : "暂无数据"}
+                          </span>
+                        </div>
+                      </div>
+
+                      {regions.length > 0 && (
+                        <div className="overview-regions desktop-regions" aria-label="地区分布">
+                          {regions.map((r) => (
+                            <button
+                              key={r.code}
+                              type="button"
+                              className={`region-chip ${globeFocusCode === r.code ? "active" : ""}`}
+                              onClick={() => setGlobeFocusCode(r.code)}
+                            >
+                              <Flag code={r.code} />
+                              <span>{r.label}</span>
+                              <strong className="mono">{r.count}</strong>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Mobile Borderless Single-Focus Rolling Readout */}
+                    <div className="overview-stats-mobile">
+                      <StatsTicker items={mobileTickerItems} />
+                    </div>
+
+                    {/* Right Interactive 3D Globe */}
+                    <div className="overview-globe-col map-mode-globe">
+                      <NodeGlobe
+                        regions={regions}
+                        themeKey={`${theme}-${accent}`}
+                        focusCode={globeFocusCode}
+                        style="globe"
+                        onSelectRegion={(reg) => {
+                          setGlobeFocusCode(reg.code)
+                          if (reg.nodeIds.length === 1) {
+                            openNode(reg.nodeIds[0])
+                          } else {
+                            setSearch(reg.code)
+                          }
+                        }}
+                      />
+                    </div>
+                  </div>
+
+                  {regions.length > 0 && (
+                    <div className="overview-regions mobile-regions" aria-label="地区分布">
                       {regions.map((r) => (
                         <button
                           key={r.code}
@@ -506,47 +703,7 @@ export default function App() {
                       ))}
                     </div>
                   )}
-                </div>
-
-                {/* Mobile Borderless Single-Focus Rolling Readout */}
-                <div className="overview-stats-mobile">
-                  <StatsTicker items={mobileTickerItems} />
-                </div>
-
-                {/* Right Interactive Map / Globe (configurable in admin) */}
-                <div className={`overview-globe-col map-mode-${cfg.map_style}`}>
-                  <NodeGlobe
-                    regions={regions}
-                    themeKey={`${theme}-${accent}`}
-                    focusCode={globeFocusCode}
-                    style={cfg.map_style}
-                    onSelectRegion={(reg) => {
-                      setGlobeFocusCode(reg.code)
-                      if (reg.nodeIds.length === 1) {
-                        openNode(reg.nodeIds[0])
-                      } else {
-                        setSearch(reg.code)
-                      }
-                    }}
-                  />
-                </div>
-              </div>
-
-              {regions.length > 0 && (
-                <div className="overview-regions mobile-regions" aria-label="地区分布">
-                  {regions.map((r) => (
-                    <button
-                      key={r.code}
-                      type="button"
-                      className={`region-chip ${globeFocusCode === r.code ? "active" : ""}`}
-                      onClick={() => setGlobeFocusCode(r.code)}
-                    >
-                      <Flag code={r.code} />
-                      <span>{r.label}</span>
-                      <strong className="mono">{r.count}</strong>
-                    </button>
-                  ))}
-                </div>
+                </>
               )}
             </section>
           )
