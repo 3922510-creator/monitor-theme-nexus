@@ -1,0 +1,86 @@
+{
+  "name": "Nexus 多维观测",
+  "short": "nexus",
+  "description": "多视图服务器探针主题：支持卡片总览、对比表格、分栏观测三种视图，内置多套强调色、微折线、24h 可用性条、Hampel 削峰平滑与延迟丢包关联分析。",
+  "version": "1.0.0",
+  "author": "Antigravity",
+  "url": "https://github.com/3922510-creator/monitor-theme-nexus",
+  "config": [
+    { "type": "title", "label": "外观与布局" },
+    {
+      "key": "default_view",
+      "type": "select",
+      "label": "默认视图",
+      "default": "cards",
+      "help": "访客首次打开时显示的布局（访客可自行切换并保存在本地）",
+      "options": [
+        { "value": "cards", "label": "卡片总览" },
+        { "value": "table", "label": "对比表格" },
+        { "value": "split", "label": "分栏观测" }
+      ]
+    },
+    {
+      "key": "default_accent",
+      "type": "select",
+      "label": "默认强调色",
+      "default": "emerald",
+      "help": "页面主色调（访客也可在顶栏自行切换）",
+      "options": [
+        { "value": "zinc", "label": "锌灰" },
+        { "value": "blue", "label": "晴蓝" },
+        { "value": "emerald", "label": "翠绿" },
+        { "value": "amber", "label": "琥珀" }
+      ]
+    },
+    {
+      "key": "columns",
+      "type": "number",
+      "label": "卡片每行列数",
+      "default": 3,
+      "min": 2,
+      "max": 4,
+      "help": "桌面宽屏下卡片总览视图每行显示的节点数"
+    },
+    {
+      "key": "map_style",
+      "type": "select",
+      "label": "节点地图样式",
+      "default": "flat",
+      "help": "选择概览右侧的世界地图展示风格",
+      "options": [
+        { "value": "flat", "label": "平面矢量地图" },
+        { "value": "dot", "label": "点阵世界地图" },
+        { "value": "globe", "label": "3D 旋转地球" }
+      ]
+    },
+    { "type": "title", "label": "信息展示" },
+    {
+      "key": "show_summary",
+      "type": "boolean",
+      "label": "显示集群汇总",
+      "default": true,
+      "help": "在节点列表上方显示在线率、实时聚合带宽、流量汇总与最忙节点"
+    },
+    {
+      "key": "show_price",
+      "type": "boolean",
+      "label": "显示价格与续费周期",
+      "default": true,
+      "help": "仅控制前端是否展示，不影响接口返回"
+    },
+    {
+      "key": "show_remark",
+      "type": "boolean",
+      "label": "显示公开备注",
+      "default": true,
+      "help": "在卡片与详情页显示站长填写的公开备注"
+    },
+    {
+      "key": "notice",
+      "type": "text",
+      "label": "顶部公告",
+      "default": "",
+      "help": "纯文本显示在页面顶部，留空则不显示"
+    }
+  ]
+}
