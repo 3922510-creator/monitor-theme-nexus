@@ -2,7 +2,7 @@
   "name": "Nexus 多维观测",
   "short": "nexus",
   "description": "多视图服务器探针主题：支持卡片总览、对比表格、分栏观测三种视图，内置多套强调色、微折线、24h 可用性条、Hampel 削峰平滑与延迟丢包关联分析。",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "author": "Antigravity",
   "url": "https://github.com/3922510-creator/monitor-theme-nexus",
   "config": [

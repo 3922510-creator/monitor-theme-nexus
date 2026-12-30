@@ -272,13 +272,19 @@ export function FullBleedMap({
 
     const project = (lon: number, lat: number, cw: number, ch: number): [number, number] => {
       const cam = camRef.current
-      const baseScaleX = (cw / 345) * cam.zoom
-      const baseScaleY = (ch / 138) * cam.zoom
+      const aspect = cw / Math.max(1, ch)
+      // 严格等比缩放（scaleX === scaleY），避免电脑宽屏横向拉伸变形
+      const fitScale = Math.min(cw / 345, ch / 132)
+      const baseScale = aspect > 3.0 ? Math.max(fitScale, cw / 470) : fitScale
+      // 宽屏下略微收束局部放大倍率，确保地区轮廓完整不裁切
+      const zoomFactor = aspect > 3.0 ? 0.62 : 0.95
+      const effZoom = 1 + (cam.zoom - 1) * zoomFactor
+      const scale = baseScale * effZoom
       // 全球视角居中偏右；聚焦单地区时停在右侧黄金位置（避开左侧悬浮数据）
       const t = Math.min(1, (cam.zoom - 1) / 1.15)
-      const anchorX = cw * (0.54 + t * 0.12)
+      const anchorX = cw * ((aspect > 3.0 ? 0.58 : 0.52) + t * 0.10)
       const anchorY = ch * 0.50
-      return [anchorX + (lon - cam.lon) * baseScaleX, anchorY - (lat - cam.lat) * baseScaleY]
+      return [anchorX + (lon - cam.lon) * scale, anchorY - (lat - cam.lat) * scale]
     }
 
     const render = (now: number) => {
